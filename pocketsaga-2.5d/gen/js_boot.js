@@ -215,11 +215,26 @@ async function boot() {
   await wait(10);
   runAssertions();
   setBoot(100, 'pronto');
-  await wait(200);
-  document.getElementById('boot').hidden = true;
+  await wait(120);
+  const bootEl = document.getElementById('boot');
+  bootEl.hidden = true;
+  bootEl.style.display = 'none';
+
+  // Pre-carica casa così il primo frame non è nero sotto il dialogo
+  try {
+    loadMap('home_int', 4, 6);
+  } catch (e) {
+    console.error('loadMap boot', e);
+  }
+  UI.dirty = true;
 
   // title → intro or continue
-  const auto = Save.read(3);
+  let auto = null;
+  try {
+    auto = Save.read(3);
+  } catch (e) {
+    console.warn('save read', e);
+  }
   if (auto) {
     State._pendingSave = auto;
     openDialog([
