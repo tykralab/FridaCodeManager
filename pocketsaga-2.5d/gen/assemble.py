@@ -25,8 +25,12 @@ html = f"""<!DOCTYPE html>
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#5a6270">
+<meta name="format-detection" content="telephone=no">
 <title>Pocket Saga 2.5D</title>
 <style>
 {css}
@@ -59,10 +63,10 @@ html = f"""<!DOCTYPE html>
       <div class="dpad-wrap">
         <div class="dpad" id="dpad" style="perspective:calc(var(--u)*70)">
           <div class="dpad-cross" id="dpadCross">
-            <button class="arm up" data-k="up" aria-label="Su"></button>
-            <button class="arm down" data-k="down" aria-label="Giù"></button>
-            <button class="arm left" data-k="left" aria-label="Sinistra"></button>
-            <button class="arm right" data-k="right" aria-label="Destra"></button>
+            <button type="button" class="arm up" data-k="up" aria-label="Su" tabindex="-1"></button>
+            <button type="button" class="arm down" data-k="down" aria-label="Giù" tabindex="-1"></button>
+            <button type="button" class="arm left" data-k="left" aria-label="Sinistra" tabindex="-1"></button>
+            <button type="button" class="arm right" data-k="right" aria-label="Destra" tabindex="-1"></button>
             <div class="pivot"></div>
           </div>
         </div>
@@ -76,13 +80,13 @@ html = f"""<!DOCTYPE html>
           </div>
         </div>
         <div class="selrow">
-          <button class="pill" data-k="select" id="btnSelect">SELECT</button>
-          <button class="pill" data-k="start" id="btnStart">START</button>
+          <button type="button" class="pill" data-k="select" id="btnSelect">SELECT</button>
+          <button type="button" class="pill" data-k="start" id="btnStart">START</button>
         </div>
       </div>
       <div class="ab-wrap">
-        <button class="round btn-b" data-k="b" id="btnB"><span>B</span></button>
-        <button class="round btn-a" data-k="a" id="btnA"><span>A</span></button>
+        <button type="button" class="round btn-b" data-k="b" id="btnB"><span>B</span></button>
+        <button type="button" class="round btn-a" data-k="a" id="btnA"><span>A</span></button>
       </div>
     </div>
     <div class="bot-chrome">
@@ -92,6 +96,7 @@ html = f"""<!DOCTYPE html>
     </div>
   </div>
 </div>
+<div id="hint" class="hint" aria-hidden="true"></div>
 <div id="debug" class="debug" hidden></div>
 <script type="module">
 {js}

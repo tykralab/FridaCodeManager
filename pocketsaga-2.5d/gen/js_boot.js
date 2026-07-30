@@ -205,8 +205,10 @@ async function boot() {
   await wait(10);
   bindInput();
   document.getElementById('shell').hidden = false;
+  document.getElementById('shell').style.display = '';
   document.getElementById('led').classList.add('on');
   resizeCanvas();
+  requestAnimationFrame(() => resizeCanvas());
   // first interaction unlocks audio
   const unlock = () => { resumeAudio(); window.removeEventListener('pointerdown', unlock); window.removeEventListener('keydown', unlock); };
   window.addEventListener('pointerdown', unlock);
@@ -247,6 +249,7 @@ async function boot() {
   } else {
     startIntro();
   }
+  showHint('D-pad muovi · A parla · B corri · tap sullo schermo = A', 6500);
 
   let acc = 0;
   let last = performance.now();

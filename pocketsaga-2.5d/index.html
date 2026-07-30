@@ -2,28 +2,34 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#5a6270">
+<meta name="format-detection" content="telephone=no">
 <title>Pocket Saga 2.5D</title>
 <style>
-html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;
+html,body{margin:0;height:100%;height:100dvh;width:100%;overflow:hidden;overscroll-behavior:none;
   background:#0a0a0c;-webkit-user-select:none;user-select:none;
   -webkit-tap-highlight-color:transparent;touch-action:none;
-  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges}
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  position:fixed;inset:0}
+canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none}
 :root{
   --u:8px;
-  --screen-w:calc(var(--u)*48);
-  --screen-h:calc(var(--u)*27);
+  --ctrl:1;
+  --screen-w:min(92vw, calc(var(--u)*48));
+  --screen-h:calc(var(--screen-w) * 216 / 384);
   --wall:calc(var(--u)*2.2);
   --bezel:calc(var(--u)*2.6);
   --shell-r:calc(var(--u)*4.2);
   --inner-r:calc(var(--u)*1.6);
-  --btn-a:calc(var(--u)*7.4);
-  --btn-gap:calc(var(--u)*10.6);
-  --dpad:calc(var(--u)*15);
-  --dpad-arm:calc(var(--u)*5);
-  --dpad-pivot:calc(var(--u)*4.4);
+  --btn-a:calc(var(--u)*7.4 * var(--ctrl));
+  --btn-gap:calc(var(--u)*10.6 * var(--ctrl));
+  --dpad:calc(var(--u)*15.5 * var(--ctrl));
+  --dpad-arm:calc(var(--u)*5.2 * var(--ctrl));
+  --dpad-pivot:calc(var(--u)*4.4 * var(--ctrl));
   --travel:calc(var(--u)*0.5);
   --abs-base:#5a6270;
   --abs-hi:#6e7686;
@@ -37,7 +43,8 @@ canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges}
   --safe-r:env(safe-area-inset-right,0px);
 }
 .boot{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  background:radial-gradient(ellipse at 40% 30%,#1a1d24,#0a0a0c 70%);color:#c8cdd8;gap:calc(var(--u)*1.2)}
+  background:radial-gradient(ellipse at 40% 30%,#1a1d24,#0a0a0c 70%);color:#c8cdd8;gap:calc(var(--u)*1.2);
+  padding:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);box-sizing:border-box}
 .boot[hidden],.fail[hidden],.shell[hidden],.debug[hidden]{display:none !important}
 .boot-logo{font-size:clamp(22px,6vw,36px);letter-spacing:.18em;font-weight:700;color:#e8ecf4;
   text-shadow:0 1px 0 #000,0 0 24px rgba(212,160,23,.35)}
@@ -46,7 +53,10 @@ canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges}
 .boot-bar i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#d4a017,#e8c45a);transition:width .15s linear}
 .boot-phase{font-size:10px;opacity:.55;min-height:1.2em}
 .fail{position:fixed;inset:0;display:grid;place-items:center;background:#0a0a0c;color:#e8c45a;padding:24px;text-align:center}
-.shell{position:fixed;inset:0;padding:calc(var(--safe-t) + 6px) calc(var(--safe-r) + 6px) calc(var(--safe-b) + 6px) calc(var(--safe-l) + 6px);
+
+/* ===== SCOCCA MOBILE-FIRST: schermo ~45% / controlli ~55% ===== */
+.shell{position:fixed;inset:0;width:100%;height:100%;height:100dvh;
+  padding:calc(var(--safe-t) + 4px) calc(var(--safe-r) + 8px) calc(var(--safe-b) + 8px) calc(var(--safe-l) + 8px);
   display:flex;flex-direction:column;box-sizing:border-box;
   background:
     linear-gradient(165deg,rgba(255,255,255,.06) 0%,transparent 38%),
@@ -56,74 +66,79 @@ canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges}
   border-radius:0;overflow:hidden;
   box-shadow:
     inset 0 1px 0 rgba(255,255,255,.14),
-    inset 0 -1px 0 rgba(0,0,0,.35),
-    0 1px 2px rgba(0,0,0,.45),
-    0 8px 28px rgba(0,0,0,.55),
-    0 28px 60px rgba(0,0,0,.35)}
+    inset 0 -1px 0 rgba(0,0,0,.35);
+  contain:layout paint}
 .shell::before{content:"";pointer-events:none;position:absolute;inset:0;opacity:.018;
   background:
     repeating-linear-gradient(23deg,transparent 0 2px,#000 2px 3px),
     repeating-linear-gradient(67deg,transparent 0 3px,#fff 3px 4px);
   mix-blend-mode:overlay}
-.shell::after{content:"";pointer-events:none;position:absolute;left:8%;right:8%;top:48%;height:1px;
+.shell::after{content:"";pointer-events:none;position:absolute;left:8%;right:8%;top:44%;height:1px;
   background:rgba(0,0,0,.18);box-shadow:0 1px 0 rgba(255,255,255,.06)}
-.shell-top{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;padding:calc(var(--u)*1.2) calc(var(--u)*1.6) calc(var(--u)*.6);
-  position:relative}
-.bezel{position:relative;width:var(--screen-w);height:var(--screen-h);
+
+.shell-top{flex:0 0 44%;max-height:48%;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:calc(var(--u)*.6) calc(var(--u)*.8) calc(var(--u)*.4);position:relative;box-sizing:border-box}
+.bezel{position:relative;width:var(--screen-w);height:var(--screen-h);max-width:100%;
   border-radius:calc(var(--u)*1.2);
   background:#0c0e12;
   box-shadow:
     inset 2px 3px 6px rgba(0,0,0,.75),
     inset -1px -1px 3px rgba(255,255,255,.08),
-    0 0 0 calc(var(--u)*.35) var(--abs-lo),
-    0 0 0 calc(var(--u)*.9) var(--abs-base),
+    0 0 0 calc(var(--u)*.28) var(--abs-lo),
+    0 0 0 calc(var(--u)*.7) var(--abs-base),
     1px 2px 0 rgba(255,255,255,.08),
     -1px -1px 0 rgba(0,0,0,.35);
-  overflow:hidden}
-.bezel canvas{width:100%;height:100%;background:#10131a}
+  overflow:hidden;flex:0 0 auto}
+.bezel canvas{width:100%;height:100%;background:#10131a;touch-action:none}
 .glass{position:absolute;inset:0;pointer-events:none;
   background:
     linear-gradient(122deg,rgba(255,255,255,.055) 0%,transparent 38%),
     radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.14) 100%)}
-.top-chrome{width:var(--screen-w);display:flex;align-items:center;gap:calc(var(--u)*1.2);margin-top:calc(var(--u)*1.1);position:relative}
-.led{width:calc(var(--u)*.9);height:calc(var(--u)*.9);border-radius:50%;
+.top-chrome{width:var(--screen-w);max-width:100%;display:flex;align-items:center;gap:calc(var(--u)*1.2);margin-top:calc(var(--u)*.8);position:relative}
+.led{width:calc(var(--u)*.9);height:calc(var(--u)*.9);border-radius:50%;flex:0 0 auto;
   background:radial-gradient(circle at 35% 30%,#ffd0a8,#c43c2a 55%,#5a1510);
   box-shadow:0 0 6px rgba(220,60,40,.55),inset 0 1px 1px rgba(255,255,255,.35);
   opacity:.35;transition:opacity .26s linear}
 .led.on{opacity:1}
 .led.blink{animation:ledblink .7s steps(2) infinite}
 @keyframes ledblink{50%{opacity:.25}}
-.brand{flex:1;font-size:calc(var(--u)*1.35);letter-spacing:.22em;color:rgba(210,216,228,.72);
-  text-shadow:0 1px 0 rgba(0,0,0,.45);font-weight:600}
-.screw{width:calc(var(--u)*1.4);height:calc(var(--u)*1.4);border-radius:50%;
-  background:
-    conic-gradient(from 40deg,#c8ced8,#8a929e,#d5dae2,#707880,#c8ced8);
+.brand{flex:1;font-size:calc(var(--u)*1.25);letter-spacing:.18em;color:rgba(210,216,228,.72);
+  text-shadow:0 1px 0 rgba(0,0,0,.45);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.screw{width:calc(var(--u)*1.4);height:calc(var(--u)*1.4);border-radius:50%;flex:0 0 auto;
+  background:conic-gradient(from 40deg,#c8ced8,#8a929e,#d5dae2,#707880,#c8ced8);
   box-shadow:inset 0 0 0 1px rgba(0,0,0,.35),0 1px 1px rgba(255,255,255,.15);
   position:relative}
 .screw::before,.screw::after{content:"";position:absolute;background:rgba(30,34,40,.75);border-radius:1px;
   box-shadow:0 0 0 1px rgba(255,255,255,.12)}
 .screw::before{left:18%;right:18%;top:44%;height:12%}
 .screw::after{top:18%;bottom:18%;left:44%;width:12%}
-.hinge{height:calc(var(--u)*1.4);margin:0 calc(var(--u)*2);
+.hinge{height:calc(var(--u)*1.1);margin:0 calc(var(--u)*1.5);flex:0 0 auto;
   background:linear-gradient(180deg,rgba(0,0,0,.35),rgba(255,255,255,.08) 45%,rgba(0,0,0,.4));
-  border-radius:calc(var(--u)*.4);position:relative;flex:0 0 auto}
-.hinge::before,.hinge::after{content:"";position:absolute;top:20%;bottom:20%;width:calc(var(--u)*1.8);
+  border-radius:calc(var(--u)*.4);position:relative}
+.hinge::before,.hinge::after{content:"";position:absolute;top:20%;bottom:20%;width:calc(var(--u)*1.6);
   background:linear-gradient(180deg,#7a8290,#4a5160);border-radius:2px;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
 .hinge::before{left:12%}
 .hinge::after{right:12%}
-.shell-bot{flex:1;display:flex;flex-direction:column;min-height:0;padding:calc(var(--u)*1) calc(var(--u)*1.6) calc(var(--u)*1.4);
-  position:relative}
-.shell-bot::before{content:"";position:absolute;left:18%;right:42%;top:22%;height:18%;
+
+.shell-bot{flex:1 1 56%;min-height:0;display:flex;flex-direction:column;
+  padding:calc(var(--u)*.6) calc(var(--u)*.8) calc(var(--u)*.6);position:relative;box-sizing:border-box}
+.shell-bot::before{content:"";position:absolute;left:14%;right:48%;top:18%;height:22%;
   background:radial-gradient(ellipse,rgba(0,0,0,.07),transparent 70%);pointer-events:none}
-.shell-bot::after{content:"";position:absolute;left:55%;right:12%;top:18%;height:22%;
+.shell-bot::after{content:"";position:absolute;left:52%;right:10%;top:14%;height:26%;
   background:radial-gradient(ellipse,rgba(0,0,0,.06),transparent 70%);pointer-events:none}
-.controls{flex:1;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:calc(var(--u)*1);min-height:0}
-.dpad-wrap{display:flex;justify-content:flex-start;align-items:center;padding-left:calc(var(--u)*.5)}
+
+.controls{flex:1;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;justify-items:stretch;
+  gap:calc(var(--u)*.6);min-height:0;width:100%}
+.dpad-wrap{display:flex;justify-content:flex-start;align-items:center;padding-left:calc(var(--u)*.2);
+  min-height:44px}
 .dpad{width:var(--dpad);height:var(--dpad);position:relative;
-  filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
-.dpad-cross{width:100%;height:100%;position:relative;transform-style:preserve-3d;
-  transition:transform 50ms cubic-bezier(.2,.9,.3,1);transform-origin:50% 50%}
+  filter:drop-shadow(0 2px 2px rgba(0,0,0,.35));
+  /* hit area più grande del disegno */
+  touch-action:none;-webkit-user-select:none;user-select:none}
+.dpad::before{content:"";position:absolute;inset:calc(var(--u)*-1.2);border-radius:20%;z-index:0}
+.dpad-cross{width:100%;height:100%;position:relative;transform-style:preserve-3d;z-index:1;
+  transition:transform 50ms cubic-bezier(.2,.9,.3,1);transform-origin:50% 50%;pointer-events:none}
 .dpad.pressed-up .dpad-cross{transform:rotateX(-5.5deg)}
 .dpad.pressed-down .dpad-cross{transform:rotateX(5.5deg)}
 .dpad.pressed-left .dpad-cross{transform:rotateY(-5.5deg)}
@@ -132,7 +147,7 @@ canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges}
 .dpad.pressed-up.pressed-right .dpad-cross{transform:rotateX(-3.9deg) rotateY(3.9deg)}
 .dpad.pressed-down.pressed-left .dpad-cross{transform:rotateX(3.9deg) rotateY(-3.9deg)}
 .dpad.pressed-down.pressed-right .dpad-cross{transform:rotateX(3.9deg) rotateY(3.9deg)}
-.arm{position:absolute;border:0;padding:0;cursor:pointer;
+.arm{position:absolute;border:0;padding:0;cursor:pointer;pointer-events:auto;z-index:2;
   background:
     linear-gradient(145deg,rgba(255,255,255,.12),transparent 40%),
     linear-gradient(180deg,#4a5160,#2e3440);
@@ -141,48 +156,54 @@ canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges}
     inset 0 -2px 3px rgba(0,0,0,.4),
     0 2px 3px rgba(0,0,0,.35);
   -webkit-appearance:none;appearance:none;outline:none;touch-action:none}
+/* bracci visivi + hit area estesa con ::after */
 .arm.up,.arm.down{left:50%;width:var(--dpad-arm);height:calc(var(--dpad)*.42);transform:translateX(-50%);
-  border-radius:calc(var(--u)*.7)}
+  border-radius:calc(var(--u)*.7);min-width:44px}
 .arm.up{top:0;border-radius:calc(var(--u)*.7) calc(var(--u)*.7) calc(var(--u)*.3) calc(var(--u)*.3)}
 .arm.down{bottom:0;border-radius:calc(var(--u)*.3) calc(var(--u)*.3) calc(var(--u)*.7) calc(var(--u)*.7)}
 .arm.left,.arm.right{top:50%;height:var(--dpad-arm);width:calc(var(--dpad)*.42);transform:translateY(-50%);
-  border-radius:calc(var(--u)*.7)}
+  border-radius:calc(var(--u)*.7);min-height:44px}
 .arm.left{left:0;border-radius:calc(var(--u)*.7) calc(var(--u)*.3) calc(var(--u)*.3) calc(var(--u)*.7)}
 .arm.right{right:0;border-radius:calc(var(--u)*.3) calc(var(--u)*.7) calc(var(--u)*.7) calc(var(--u)*.3)}
+.arm::after{content:"";position:absolute;inset:calc(var(--u)*-1.4);border-radius:inherit}
 .pivot{position:absolute;left:50%;top:50%;width:var(--dpad-pivot);height:var(--dpad-pivot);
   transform:translate(-50%,-50%);border-radius:50%;
   background:radial-gradient(circle at 35% 30%,#6a7282,#3a414e);
-  box-shadow:inset 0 1px 1px rgba(255,255,255,.25),0 1px 2px rgba(0,0,0,.4);pointer-events:none;z-index:2}
-.center-col{display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*1.2)}
-.subdisplay{width:calc(var(--u)*15);height:calc(var(--u)*6.2);
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.25),0 1px 2px rgba(0,0,0,.4);pointer-events:none;z-index:3}
+
+.center-col{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*1);
+  min-width:0}
+.subdisplay{width:calc(var(--u)*14.5);max-width:28vw;height:calc(var(--u)*5.6);
   border-radius:calc(var(--u)*.6);
   background:#1a2218;
   box-shadow:inset 2px 2px 4px rgba(0,0,0,.7),inset -1px -1px 2px rgba(255,255,255,.05),0 0 0 1px #2a3328;
-  padding:calc(var(--u)*.45);box-sizing:border-box}
+  padding:calc(var(--u)*.4);box-sizing:border-box}
 .lcd{width:100%;height:100%;border-radius:2px;
   background:
     repeating-linear-gradient(0deg,transparent 0 1px,rgba(0,0,0,.05) 1px 2px),
     linear-gradient(180deg,#9aaa78,#87966a);
-  color:#1a2414;font-size:calc(var(--u)*1.05);line-height:1.25;padding:2px 3px;box-sizing:border-box;
+  color:#1a2414;font-size:clamp(8px,calc(var(--u)*1.05),12px);line-height:1.25;padding:2px 3px;box-sizing:border-box;
   text-shadow:1px 0 0 rgba(26,36,20,.25);overflow:hidden}
 .lcd-line{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.selrow{display:flex;gap:calc(var(--u)*1.4)}
-.pill{min-width:calc(var(--u)*6.2);min-height:calc(var(--u)*2.4);border:0;border-radius:999px;
-  padding:0 calc(var(--u)*.8);font-size:calc(var(--u)*.85);letter-spacing:.08em;color:rgba(220,226,236,.7);
+.selrow{display:flex;gap:calc(var(--u)*1.2)}
+.pill{min-width:max(44px, calc(var(--u)*6.2));min-height:max(40px, calc(var(--u)*2.6));border:0;border-radius:999px;
+  padding:0 calc(var(--u)*1);font-size:calc(var(--u)*.85);letter-spacing:.08em;color:rgba(220,226,236,.7);
   background:linear-gradient(180deg,#4a5160,#2e3440);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 2px 3px rgba(0,0,0,.35);
   transform:translateY(0);transition:transform 45ms cubic-bezier(.2,.9,.3,1),box-shadow 45ms;
-  -webkit-appearance:none;appearance:none;outline:none;touch-action:none;cursor:pointer}
+  -webkit-appearance:none;appearance:none;outline:none;touch-action:none;cursor:pointer;position:relative}
+.pill::after{content:"";position:absolute;inset:calc(var(--u)*-1)}
 .pill:active,.pill.is-down{transform:translateY(var(--travel));
   box-shadow:inset 0 2px 3px rgba(0,0,0,.45),0 0 1px rgba(0,0,0,.2)}
+
 .ab-wrap{position:relative;width:calc(var(--btn-gap) + var(--btn-a));height:calc(var(--btn-gap) + var(--btn-a));
-  justify-self:end;margin-right:calc(var(--u)*.4)}
-.round{position:absolute;width:var(--btn-a);height:var(--btn-a);border-radius:50%;border:0;
-  display:grid;place-items:center;color:rgba(255,255,255,.85);font-weight:700;font-size:calc(var(--u)*1.6);
+  justify-self:end;margin-right:calc(var(--u)*.2);min-width:96px;min-height:96px}
+.round{position:absolute;width:max(52px, var(--btn-a));height:max(52px, var(--btn-a));border-radius:50%;border:0;
+  display:grid;place-items:center;color:rgba(255,255,255,.85);font-weight:700;font-size:calc(var(--u)*1.7);
   transform:translateY(0);transition:transform 45ms cubic-bezier(.2,.9,.3,1),box-shadow 45ms;
-  -webkit-appearance:none;appearance:none;outline:none;touch-action:none;cursor:pointer;
-  min-width:44px;min-height:44px}
-.round span{pointer-events:none;text-shadow:0 1px 0 rgba(0,0,0,.35)}
+  -webkit-appearance:none;appearance:none;outline:none;touch-action:none;cursor:pointer}
+.round::after{content:"";position:absolute;inset:calc(var(--u)*-1.2);border-radius:50%}
+.round span{pointer-events:none;text-shadow:0 1px 0 rgba(0,0,0,.35);position:relative;z-index:1}
 .btn-a{right:0;top:0;
   background:
     radial-gradient(circle at 32% 28%,rgba(255,255,255,.28),transparent 42%),
@@ -195,35 +216,62 @@ canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges}
   box-shadow:inset 0 1px 1px rgba(255,255,255,.25),inset 0 -3px 5px rgba(0,0,0,.35),0 3px 4px rgba(0,0,0,.4)}
 .round:active,.round.is-down{transform:translateY(var(--travel));
   box-shadow:inset 0 3px 5px rgba(0,0,0,.45),0 0 1px rgba(0,0,0,.25)}
-.bot-chrome{display:flex;align-items:center;justify-content:space-between;margin-top:calc(var(--u)*.8)}
-.grille{width:calc(var(--u)*16);height:calc(var(--u)*4.2);border-radius:calc(var(--u)*.5);
+
+.bot-chrome{display:flex;align-items:center;justify-content:space-between;margin-top:calc(var(--u)*.4);flex:0 0 auto}
+.grille{width:calc(var(--u)*14);height:calc(var(--u)*3.4);border-radius:calc(var(--u)*.5);
   background:
     radial-gradient(circle,rgba(0,0,0,.55) 28%,transparent 30%) 0 0 / calc(var(--u)*1.1) calc(var(--u)*.95),
     radial-gradient(circle,rgba(255,255,255,.08) 18%,transparent 22%) calc(var(--u)*.15) calc(var(--u)*.2) / calc(var(--u)*1.1) calc(var(--u)*.95),
     linear-gradient(180deg,#4a5160,#343a48);
   box-shadow:inset 0 1px 2px rgba(0,0,0,.5),0 1px 0 rgba(255,255,255,.08)}
-.debug{position:fixed;left:0;top:0;right:0;max-height:45%;overflow:auto;z-index:80;
+.debug{position:fixed;left:0;top:0;right:0;max-height:40%;overflow:auto;z-index:80;
   background:rgba(8,10,14,.88);color:#9fd;font-size:10px;line-height:1.35;padding:6px 8px;
+  padding-top:calc(6px + var(--safe-t));
   white-space:pre;pointer-events:none;border-bottom:1px solid #245}
-@media (orientation:landscape) and (max-height:500px){
-  .shell{flex-direction:row;align-items:stretch}
-  .shell-top{flex:1;justify-content:center}
-  .hinge{width:calc(var(--u)*1.2);height:auto;margin:calc(var(--u)*2) 0}
-  .shell-bot{flex:1}
-  .controls{grid-template-columns:1fr;grid-template-rows:1fr auto 1fr}
+
+.hint{position:fixed;left:50%;bottom:calc(12px + var(--safe-b));transform:translateX(-50%);
+  z-index:40;background:rgba(10,12,16,.72);color:#d8dde8;font-size:11px;letter-spacing:.06em;
+  padding:8px 14px;border-radius:999px;pointer-events:none;opacity:0;transition:opacity .4s;
+  max-width:90vw;text-align:center}
+.hint.show{opacity:1}
+
+/* telefono stretto */
+@media (max-width:380px){
   .subdisplay{display:none}
+  .shell-top{flex-basis:42%}
+  .brand{letter-spacing:.12em;font-size:calc(var(--u)*1.1)}
 }
-@media (min-width:700px){
+
+/* landscape mobile: schermo centro, grip ai lati */
+@media (orientation:landscape) and (max-height:520px){
+  .shell{flex-direction:row;align-items:stretch;padding:calc(var(--safe-t) + 4px) calc(var(--safe-r) + 6px) calc(var(--safe-b) + 4px) calc(var(--safe-l) + 6px)}
+  .shell-top{flex:1 1 58%;max-height:none;height:100%;justify-content:center}
+  .hinge{width:calc(var(--u)*1);height:auto;align-self:stretch;margin:calc(var(--u)*2) 0}
+  .hinge::before,.hinge::after{left:20%;right:20%;width:auto;height:calc(var(--u)*1.4);top:auto}
+  .hinge::before{top:12%;bottom:auto}
+  .hinge::after{bottom:12%;top:auto}
+  .shell-bot{flex:1 1 42%;max-width:42%}
+  .controls{grid-template-columns:1fr;grid-template-rows:1fr auto 1fr;height:100%}
+  .dpad-wrap{justify-content:center;align-items:flex-end;padding:0}
+  .ab-wrap{justify-self:center;align-self:flex-start}
+  .center-col{order:3}
+  .subdisplay{display:none}
+  .bot-chrome{display:none}
+  .shell::after{display:none}
+}
+
+/* desktop: oggetto centrato */
+@media (min-width:700px) and (min-height:700px){
   .shell{inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);
-    width:min(520px,92vw);height:min(900px,94vh);border-radius:var(--shell-r);
+    width:min(440px,92vw);height:min(820px,94vh);border-radius:var(--shell-r);
     box-shadow:
       inset 0 1px 0 rgba(255,255,255,.14),
       inset 0 -1px 0 rgba(0,0,0,.35),
       0 1px 2px rgba(0,0,0,.45),
       0 18px 40px rgba(0,0,0,.55),
       0 40px 80px rgba(0,0,0,.4)}
-  body{background:
-    radial-gradient(ellipse at 50% 40%,#1a1d24,#07080a 70%)}
+  body{background:radial-gradient(ellipse at 50% 40%,#1a1d24,#07080a 70%)}
+  .shell-top{flex-basis:46%}
 }
 
 </style>
@@ -255,10 +303,10 @@ canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges}
       <div class="dpad-wrap">
         <div class="dpad" id="dpad" style="perspective:calc(var(--u)*70)">
           <div class="dpad-cross" id="dpadCross">
-            <button class="arm up" data-k="up" aria-label="Su"></button>
-            <button class="arm down" data-k="down" aria-label="Giù"></button>
-            <button class="arm left" data-k="left" aria-label="Sinistra"></button>
-            <button class="arm right" data-k="right" aria-label="Destra"></button>
+            <button type="button" class="arm up" data-k="up" aria-label="Su" tabindex="-1"></button>
+            <button type="button" class="arm down" data-k="down" aria-label="Giù" tabindex="-1"></button>
+            <button type="button" class="arm left" data-k="left" aria-label="Sinistra" tabindex="-1"></button>
+            <button type="button" class="arm right" data-k="right" aria-label="Destra" tabindex="-1"></button>
             <div class="pivot"></div>
           </div>
         </div>
@@ -272,13 +320,13 @@ canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges}
           </div>
         </div>
         <div class="selrow">
-          <button class="pill" data-k="select" id="btnSelect">SELECT</button>
-          <button class="pill" data-k="start" id="btnStart">START</button>
+          <button type="button" class="pill" data-k="select" id="btnSelect">SELECT</button>
+          <button type="button" class="pill" data-k="start" id="btnStart">START</button>
         </div>
       </div>
       <div class="ab-wrap">
-        <button class="round btn-b" data-k="b" id="btnB"><span>B</span></button>
-        <button class="round btn-a" data-k="a" id="btnA"><span>A</span></button>
+        <button type="button" class="round btn-b" data-k="b" id="btnB"><span>B</span></button>
+        <button type="button" class="round btn-a" data-k="a" id="btnA"><span>A</span></button>
       </div>
     </div>
     <div class="bot-chrome">
@@ -288,6 +336,7 @@ canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges}
     </div>
   </div>
 </div>
+<div id="hint" class="hint" aria-hidden="true"></div>
 <div id="debug" class="debug" hidden></div>
 <script type="module">
 /* ============================================================================
@@ -523,40 +572,145 @@ function bindInput() {
     const k = Input.keys[e.code];
     if (k) Input.set(k, false);
   });
+
+  // blocca gesture browser (zoom, scroll, pull-to-refresh)
+  const block = (e) => { e.preventDefault(); };
+  document.addEventListener('gesturestart', block, { passive: false });
+  document.addEventListener('gesturechange', block, { passive: false });
+  document.addEventListener('touchmove', block, { passive: false });
+  window.addEventListener('scroll', () => window.scrollTo(0, 0), { passive: true });
+
   const shell = document.getElementById('shell');
-  shell.addEventListener(
-    'contextmenu',
-    (e) => e.preventDefault(),
-    { passive: false },
-  );
+  shell.addEventListener('contextmenu', (e) => e.preventDefault(), { passive: false });
+
   const bindBtn = (el, key) => {
     const down = (e) => {
       e.preventDefault();
-      el.setPointerCapture?.(e.pointerId);
-      Input.pointers.set(e.pointerId, key);
+      e.stopPropagation();
+      try { el.setPointerCapture?.(e.pointerId); } catch {}
+      Input.pointers.set(e.pointerId, { key, el });
       Input.set(key, true);
       el.classList.add('is-down');
-      if (key === 'a' || key === 'b' || key === 'up' || key === 'down' || key === 'left' || key === 'right') {
-        updateDpadClass();
-        haptic(key);
-      }
+      if (key === 'a') Input.bufferA = 3;
+      updateDpadClass();
+      haptic(key);
+      tryFullscreen();
     };
     const up = (e) => {
-      Input.pointers.delete(e.pointerId);
-      Input.set(key, false);
-      el.classList.remove('is-down');
+      const rec = Input.pointers.get(e.pointerId);
+      if (rec) {
+        Input.set(rec.key || key, false);
+        rec.el?.classList.remove('is-down');
+        Input.pointers.delete(e.pointerId);
+      } else {
+        Input.set(key, false);
+        el.classList.remove('is-down');
+      }
       updateDpadClass();
     };
     el.addEventListener('pointerdown', down);
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', up);
-    el.addEventListener('pointerleave', (e) => {
-      if (Input.pointers.has(e.pointerId)) up(e);
-    });
+    el.addEventListener('lostpointercapture', up);
   };
-  document.querySelectorAll('[data-k]').forEach((el) => bindBtn(el, el.dataset.k));
+  document.querySelectorAll('[data-k]').forEach((el) => {
+    if (el.closest('.dpad')) return; // d-pad gestito a zona
+    bindBtn(el, el.dataset.k);
+  });
+
+  // D-pad come zona continua (swipe senza alzare il dito)
+  const dpad = document.getElementById('dpad');
+  if (dpad) {
+    const dirs = ['up', 'down', 'left', 'right'];
+    const clearDirs = () => { for (const d of dirs) Input.set(d, false); updateDpadClass(); };
+    const applyFromEvent = (e) => {
+      const r = dpad.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - 0.5;
+      const y = (e.clientY - r.top) / r.height - 0.5;
+      const dead = 0.18;
+      clearDirs();
+      if (Math.hypot(x, y) < dead) return;
+      // settori: dominante asse + diagonali ammesse
+      if (Math.abs(y) >= Math.abs(x) * 0.55) Input.set(y < 0 ? 'up' : 'down', true);
+      if (Math.abs(x) >= Math.abs(y) * 0.55) Input.set(x < 0 ? 'left' : 'right', true);
+      // se quasi asse puro, una sola direzione
+      if (Math.abs(x) < dead * 1.2) { Input.set('left', false); Input.set('right', false); }
+      if (Math.abs(y) < dead * 1.2) { Input.set('up', false); Input.set('down', false); }
+      updateDpadClass();
+      // feedback visivo bracci
+      dpad.querySelectorAll('.arm').forEach((a) => a.classList.toggle('is-down', Input.hold(a.dataset.k)));
+    };
+    dpad.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      try { dpad.setPointerCapture(e.pointerId); } catch {}
+      Input.pointers.set(e.pointerId, { key: 'dpad', el: dpad });
+      applyFromEvent(e);
+      haptic('up');
+      tryFullscreen();
+    });
+    dpad.addEventListener('pointermove', (e) => {
+      if (!Input.pointers.has(e.pointerId)) return;
+      applyFromEvent(e);
+    });
+    const endPad = (e) => {
+      if (!Input.pointers.has(e.pointerId)) return;
+      Input.pointers.delete(e.pointerId);
+      clearDirs();
+      dpad.querySelectorAll('.arm').forEach((a) => a.classList.remove('is-down'));
+    };
+    dpad.addEventListener('pointerup', endPad);
+    dpad.addEventListener('pointercancel', endPad);
+    dpad.addEventListener('lostpointercapture', endPad);
+  }
+
+  // Tap sullo schermo = A (dialoghi / menu)
+  const canvas = document.getElementById('game');
+  if (canvas) {
+    let tapX = 0, tapY = 0, tapT = 0;
+    canvas.addEventListener('pointerdown', (e) => {
+      tapX = e.clientX; tapY = e.clientY; tapT = performance.now();
+      tryFullscreen();
+    });
+    canvas.addEventListener('pointerup', (e) => {
+      const dt = performance.now() - tapT;
+      const dist = Math.hypot(e.clientX - tapX, e.clientY - tapY);
+      if (dt < 350 && dist < 18) {
+        Input.set('a', true);
+        Input.bufferA = 3;
+        Input.pressed.a = true;
+        setTimeout(() => Input.set('a', false), 50);
+      }
+    });
+  }
+
   window.addEventListener('gamepadconnected', () => {});
 }
+
+let _fsTried = false;
+function tryFullscreen() {
+  if (_fsTried) return;
+  _fsTried = true;
+  const el = document.documentElement;
+  const req = el.requestFullscreen || el.webkitRequestFullscreen || el.webkitRequestFullScreen;
+  try { req?.call(el)?.catch?.(() => {}); } catch {}
+  // iOS: scroll hide chrome
+  setTimeout(() => window.scrollTo(0, 1), 50);
+}
+
+function showHint(text, ms = 5000) {
+  let h = document.getElementById('hint');
+  if (!h) {
+    h = document.createElement('div');
+    h.id = 'hint';
+    h.className = 'hint';
+    document.body.appendChild(h);
+  }
+  h.textContent = text;
+  h.classList.add('show');
+  clearTimeout(showHint._t);
+  showHint._t = setTimeout(() => h.classList.remove('show'), ms);
+}
+
 
 function updateDpadClass() {
   const d = document.getElementById('dpad');
@@ -627,10 +781,11 @@ const State = {
     textSpeed: 1,
     battleAnim: 2,
     haptics: true,
-    scaleMode: 'integer',
+    scaleMode: 'auto', // auto → fill su mobile
     lcdFilter: 0,
     musicVol: 7,
     sfxVol: 8,
+    ctrlScale: 1,
   },
   debug: false,
   assertions: [],
@@ -937,46 +1092,82 @@ function resizeCanvas() {
   const canvas = GL.canvas;
   if (!canvas) return;
   const shell = document.getElementById('shell');
-  const top = shell.querySelector('.shell-top');
-  const availW = top.clientWidth - 16;
-  const availH = Math.max(120, Math.floor(shell.clientHeight * 0.42));
+
+  // 1) unità scocca dal viewport (controlli)
+  const vw = window.visualViewport?.width || window.innerWidth || 390;
+  const vh = window.visualViewport?.height || window.innerHeight || 700;
+  const landscape = vw > vh && vh < 520;
+  const u = Math.max(7, Math.min(vw / (landscape ? 48 : 20), vh / (landscape ? 28 : 42)));
+  document.documentElement.style.setProperty('--u', u.toFixed(2) + 'px');
+  const ctrl = State.options.ctrlScale || 1;
+  document.documentElement.style.setProperty('--ctrl', String(ctrl));
+
+  // 2) area disponibile per lo schermo (metà superiore)
+  const top = shell?.querySelector?.('.shell-top');
+  const pad = 12;
+  const shellW = shell && !shell.hidden ? shell.clientWidth : vw;
+  const shellH = shell && !shell.hidden ? shell.clientHeight : vh;
+  let availW = Math.max(120, (top && top.clientWidth ? top.clientWidth : shellW) - pad);
+  let availH = Math.max(100, (top && top.clientHeight > 40 ? top.clientHeight : shellH * 0.44) - pad - 28);
+
   const dpr = Math.min(window.devicePixelRatio || 1, 3);
   GL.dpr = dpr;
   const dispW = Math.floor(availW * dpr);
   const dispH = Math.floor(availH * dpr);
-  let scale = Math.max(1, Math.floor(Math.min(dispW / INTERNAL_W, dispH / INTERNAL_H)));
+
+  // Su mobile preferisci riempire: scala intera spreca troppo
+  const isMobile = matchMedia('(pointer: coarse)').matches || vw < 700 || 'ontouchstart' in window;
+  if (isMobile && State.options.scaleMode !== 'integer') {
+    State.options.scaleMode = 'fill';
+  }
+
+  let scale;
   if (State.options.scaleMode === 'fill') {
     scale = Math.max(1, Math.min(dispW / INTERNAL_W, dispH / INTERNAL_H));
   } else {
-    scale = Math.max(1, Math.floor(scale));
+    scale = Math.max(1, Math.floor(Math.min(dispW / INTERNAL_W, dispH / INTERNAL_H)));
+    const used = (INTERNAL_W * scale) * (INTERNAL_H * scale);
+    const box = dispW * dispH;
+    if (box > 0 && used / box < 0.78) {
+      State.options.scaleMode = 'fill';
+      scale = Math.max(1, Math.min(dispW / INTERNAL_W, dispH / INTERNAL_H));
+    }
   }
-  GL.scale = scale;
+
   const cssW = (INTERNAL_W * scale) / dpr;
   const cssH = (INTERNAL_H * scale) / dpr;
-  canvas.width = Math.round(INTERNAL_W * Math.max(1, Math.floor(scale)));
-  canvas.height = Math.round(INTERNAL_H * Math.max(1, Math.floor(scale)));
   if (State.options.scaleMode === 'fill') {
-    canvas.width = Math.round(INTERNAL_W * scale);
-    canvas.height = Math.round(INTERNAL_H * scale);
+    const bs = Math.max(1, Math.round(scale));
+    canvas.width = INTERNAL_W * bs;
+    canvas.height = INTERNAL_H * bs;
+    GL.scale = bs;
+  } else {
+    canvas.width = INTERNAL_W * Math.max(1, Math.floor(scale));
+    canvas.height = INTERNAL_H * Math.max(1, Math.floor(scale));
+    GL.scale = Math.floor(scale);
   }
   canvas.style.width = cssW + 'px';
   canvas.style.height = cssH + 'px';
   document.documentElement.style.setProperty('--screen-w', cssW + 'px');
   document.documentElement.style.setProperty('--screen-h', cssH + 'px');
-  // unit U from viewport
-  const u = Math.max(6, Math.min(shell.clientWidth / 22, shell.clientHeight / 44));
-  document.documentElement.style.setProperty('--u', u + 'px');
+
   State.assertions = State.assertions.filter((a) => a.id !== 'A1');
   State.assertions.push({
     id: 'A1',
     name: 'assertIntegerScale',
     ok: canvas.width % INTERNAL_W === 0 && canvas.height % INTERNAL_H === 0,
-    detail: `${canvas.width}x${canvas.height}`,
+    detail: `${canvas.width}x${canvas.height} css=${cssW.toFixed(1)}x${cssH.toFixed(1)} mode=${State.options.scaleMode}`,
   });
 }
 
 window.addEventListener('resize', () => resizeCanvas());
-window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 120));
+window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 160));
+window.visualViewport?.addEventListener('resize', () => resizeCanvas());
+window.visualViewport?.addEventListener('scroll', () => {
+  // blocca lo scroll del visual viewport (barra URL iOS)
+  try { window.scrollTo(0, 0); } catch {}
+});
+
 
 const projM = mat4.create();
 const viewM = mat4.create();
@@ -3742,8 +3933,10 @@ async function boot() {
   await wait(10);
   bindInput();
   document.getElementById('shell').hidden = false;
+  document.getElementById('shell').style.display = '';
   document.getElementById('led').classList.add('on');
   resizeCanvas();
+  requestAnimationFrame(() => resizeCanvas());
   // first interaction unlocks audio
   const unlock = () => { resumeAudio(); window.removeEventListener('pointerdown', unlock); window.removeEventListener('keydown', unlock); };
   window.addEventListener('pointerdown', unlock);
@@ -3784,6 +3977,7 @@ async function boot() {
   } else {
     startIntro();
   }
+  showHint('D-pad muovi · A parla · B corri · tap sullo schermo = A', 6500);
 
   let acc = 0;
   let last = performance.now();

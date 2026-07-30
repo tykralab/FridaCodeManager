@@ -288,46 +288,82 @@ function resizeCanvas() {
   const canvas = GL.canvas;
   if (!canvas) return;
   const shell = document.getElementById('shell');
-  const top = shell.querySelector('.shell-top');
-  const availW = top.clientWidth - 16;
-  const availH = Math.max(120, Math.floor(shell.clientHeight * 0.42));
+
+  // 1) unità scocca dal viewport (controlli)
+  const vw = window.visualViewport?.width || window.innerWidth || 390;
+  const vh = window.visualViewport?.height || window.innerHeight || 700;
+  const landscape = vw > vh && vh < 520;
+  const u = Math.max(7, Math.min(vw / (landscape ? 48 : 20), vh / (landscape ? 28 : 42)));
+  document.documentElement.style.setProperty('--u', u.toFixed(2) + 'px');
+  const ctrl = State.options.ctrlScale || 1;
+  document.documentElement.style.setProperty('--ctrl', String(ctrl));
+
+  // 2) area disponibile per lo schermo (metà superiore)
+  const top = shell?.querySelector?.('.shell-top');
+  const pad = 12;
+  const shellW = shell && !shell.hidden ? shell.clientWidth : vw;
+  const shellH = shell && !shell.hidden ? shell.clientHeight : vh;
+  let availW = Math.max(120, (top && top.clientWidth ? top.clientWidth : shellW) - pad);
+  let availH = Math.max(100, (top && top.clientHeight > 40 ? top.clientHeight : shellH * 0.44) - pad - 28);
+
   const dpr = Math.min(window.devicePixelRatio || 1, 3);
   GL.dpr = dpr;
   const dispW = Math.floor(availW * dpr);
   const dispH = Math.floor(availH * dpr);
-  let scale = Math.max(1, Math.floor(Math.min(dispW / INTERNAL_W, dispH / INTERNAL_H)));
+
+  // Su mobile preferisci riempire: scala intera spreca troppo
+  const isMobile = matchMedia('(pointer: coarse)').matches || vw < 700 || 'ontouchstart' in window;
+  if (isMobile && State.options.scaleMode !== 'integer') {
+    State.options.scaleMode = 'fill';
+  }
+
+  let scale;
   if (State.options.scaleMode === 'fill') {
     scale = Math.max(1, Math.min(dispW / INTERNAL_W, dispH / INTERNAL_H));
   } else {
-    scale = Math.max(1, Math.floor(scale));
+    scale = Math.max(1, Math.floor(Math.min(dispW / INTERNAL_W, dispH / INTERNAL_H)));
+    const used = (INTERNAL_W * scale) * (INTERNAL_H * scale);
+    const box = dispW * dispH;
+    if (box > 0 && used / box < 0.78) {
+      State.options.scaleMode = 'fill';
+      scale = Math.max(1, Math.min(dispW / INTERNAL_W, dispH / INTERNAL_H));
+    }
   }
-  GL.scale = scale;
+
   const cssW = (INTERNAL_W * scale) / dpr;
   const cssH = (INTERNAL_H * scale) / dpr;
-  canvas.width = Math.round(INTERNAL_W * Math.max(1, Math.floor(scale)));
-  canvas.height = Math.round(INTERNAL_H * Math.max(1, Math.floor(scale)));
   if (State.options.scaleMode === 'fill') {
-    canvas.width = Math.round(INTERNAL_W * scale);
-    canvas.height = Math.round(INTERNAL_H * scale);
+    const bs = Math.max(1, Math.round(scale));
+    canvas.width = INTERNAL_W * bs;
+    canvas.height = INTERNAL_H * bs;
+    GL.scale = bs;
+  } else {
+    canvas.width = INTERNAL_W * Math.max(1, Math.floor(scale));
+    canvas.height = INTERNAL_H * Math.max(1, Math.floor(scale));
+    GL.scale = Math.floor(scale);
   }
   canvas.style.width = cssW + 'px';
   canvas.style.height = cssH + 'px';
   document.documentElement.style.setProperty('--screen-w', cssW + 'px');
   document.documentElement.style.setProperty('--screen-h', cssH + 'px');
-  // unit U from viewport
-  const u = Math.max(6, Math.min(shell.clientWidth / 22, shell.clientHeight / 44));
-  document.documentElement.style.setProperty('--u', u + 'px');
+
   State.assertions = State.assertions.filter((a) => a.id !== 'A1');
   State.assertions.push({
     id: 'A1',
     name: 'assertIntegerScale',
     ok: canvas.width % INTERNAL_W === 0 && canvas.height % INTERNAL_H === 0,
-    detail: `${canvas.width}x${canvas.height}`,
+    detail: `${canvas.width}x${canvas.height} css=${cssW.toFixed(1)}x${cssH.toFixed(1)} mode=${State.options.scaleMode}`,
   });
 }
 
 window.addEventListener('resize', () => resizeCanvas());
-window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 120));
+window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 160));
+window.visualViewport?.addEventListener('resize', () => resizeCanvas());
+window.visualViewport?.addEventListener('scroll', () => {
+  // blocca lo scroll del visual viewport (barra URL iOS)
+  try { window.scrollTo(0, 0); } catch {}
+});
+
 
 const projM = mat4.create();
 const viewM = mat4.create();

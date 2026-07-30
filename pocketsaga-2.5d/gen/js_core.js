@@ -231,40 +231,145 @@ function bindInput() {
     const k = Input.keys[e.code];
     if (k) Input.set(k, false);
   });
+
+  // blocca gesture browser (zoom, scroll, pull-to-refresh)
+  const block = (e) => { e.preventDefault(); };
+  document.addEventListener('gesturestart', block, { passive: false });
+  document.addEventListener('gesturechange', block, { passive: false });
+  document.addEventListener('touchmove', block, { passive: false });
+  window.addEventListener('scroll', () => window.scrollTo(0, 0), { passive: true });
+
   const shell = document.getElementById('shell');
-  shell.addEventListener(
-    'contextmenu',
-    (e) => e.preventDefault(),
-    { passive: false },
-  );
+  shell.addEventListener('contextmenu', (e) => e.preventDefault(), { passive: false });
+
   const bindBtn = (el, key) => {
     const down = (e) => {
       e.preventDefault();
-      el.setPointerCapture?.(e.pointerId);
-      Input.pointers.set(e.pointerId, key);
+      e.stopPropagation();
+      try { el.setPointerCapture?.(e.pointerId); } catch {}
+      Input.pointers.set(e.pointerId, { key, el });
       Input.set(key, true);
       el.classList.add('is-down');
-      if (key === 'a' || key === 'b' || key === 'up' || key === 'down' || key === 'left' || key === 'right') {
-        updateDpadClass();
-        haptic(key);
-      }
+      if (key === 'a') Input.bufferA = 3;
+      updateDpadClass();
+      haptic(key);
+      tryFullscreen();
     };
     const up = (e) => {
-      Input.pointers.delete(e.pointerId);
-      Input.set(key, false);
-      el.classList.remove('is-down');
+      const rec = Input.pointers.get(e.pointerId);
+      if (rec) {
+        Input.set(rec.key || key, false);
+        rec.el?.classList.remove('is-down');
+        Input.pointers.delete(e.pointerId);
+      } else {
+        Input.set(key, false);
+        el.classList.remove('is-down');
+      }
       updateDpadClass();
     };
     el.addEventListener('pointerdown', down);
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', up);
-    el.addEventListener('pointerleave', (e) => {
-      if (Input.pointers.has(e.pointerId)) up(e);
-    });
+    el.addEventListener('lostpointercapture', up);
   };
-  document.querySelectorAll('[data-k]').forEach((el) => bindBtn(el, el.dataset.k));
+  document.querySelectorAll('[data-k]').forEach((el) => {
+    if (el.closest('.dpad')) return; // d-pad gestito a zona
+    bindBtn(el, el.dataset.k);
+  });
+
+  // D-pad come zona continua (swipe senza alzare il dito)
+  const dpad = document.getElementById('dpad');
+  if (dpad) {
+    const dirs = ['up', 'down', 'left', 'right'];
+    const clearDirs = () => { for (const d of dirs) Input.set(d, false); updateDpadClass(); };
+    const applyFromEvent = (e) => {
+      const r = dpad.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - 0.5;
+      const y = (e.clientY - r.top) / r.height - 0.5;
+      const dead = 0.18;
+      clearDirs();
+      if (Math.hypot(x, y) < dead) return;
+      // settori: dominante asse + diagonali ammesse
+      if (Math.abs(y) >= Math.abs(x) * 0.55) Input.set(y < 0 ? 'up' : 'down', true);
+      if (Math.abs(x) >= Math.abs(y) * 0.55) Input.set(x < 0 ? 'left' : 'right', true);
+      // se quasi asse puro, una sola direzione
+      if (Math.abs(x) < dead * 1.2) { Input.set('left', false); Input.set('right', false); }
+      if (Math.abs(y) < dead * 1.2) { Input.set('up', false); Input.set('down', false); }
+      updateDpadClass();
+      // feedback visivo bracci
+      dpad.querySelectorAll('.arm').forEach((a) => a.classList.toggle('is-down', Input.hold(a.dataset.k)));
+    };
+    dpad.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      try { dpad.setPointerCapture(e.pointerId); } catch {}
+      Input.pointers.set(e.pointerId, { key: 'dpad', el: dpad });
+      applyFromEvent(e);
+      haptic('up');
+      tryFullscreen();
+    });
+    dpad.addEventListener('pointermove', (e) => {
+      if (!Input.pointers.has(e.pointerId)) return;
+      applyFromEvent(e);
+    });
+    const endPad = (e) => {
+      if (!Input.pointers.has(e.pointerId)) return;
+      Input.pointers.delete(e.pointerId);
+      clearDirs();
+      dpad.querySelectorAll('.arm').forEach((a) => a.classList.remove('is-down'));
+    };
+    dpad.addEventListener('pointerup', endPad);
+    dpad.addEventListener('pointercancel', endPad);
+    dpad.addEventListener('lostpointercapture', endPad);
+  }
+
+  // Tap sullo schermo = A (dialoghi / menu)
+  const canvas = document.getElementById('game');
+  if (canvas) {
+    let tapX = 0, tapY = 0, tapT = 0;
+    canvas.addEventListener('pointerdown', (e) => {
+      tapX = e.clientX; tapY = e.clientY; tapT = performance.now();
+      tryFullscreen();
+    });
+    canvas.addEventListener('pointerup', (e) => {
+      const dt = performance.now() - tapT;
+      const dist = Math.hypot(e.clientX - tapX, e.clientY - tapY);
+      if (dt < 350 && dist < 18) {
+        Input.set('a', true);
+        Input.bufferA = 3;
+        Input.pressed.a = true;
+        setTimeout(() => Input.set('a', false), 50);
+      }
+    });
+  }
+
   window.addEventListener('gamepadconnected', () => {});
 }
+
+let _fsTried = false;
+function tryFullscreen() {
+  if (_fsTried) return;
+  _fsTried = true;
+  const el = document.documentElement;
+  const req = el.requestFullscreen || el.webkitRequestFullscreen || el.webkitRequestFullScreen;
+  try { req?.call(el)?.catch?.(() => {}); } catch {}
+  // iOS: scroll hide chrome
+  setTimeout(() => window.scrollTo(0, 1), 50);
+}
+
+function showHint(text, ms = 5000) {
+  let h = document.getElementById('hint');
+  if (!h) {
+    h = document.createElement('div');
+    h.id = 'hint';
+    h.className = 'hint';
+    document.body.appendChild(h);
+  }
+  h.textContent = text;
+  h.classList.add('show');
+  clearTimeout(showHint._t);
+  showHint._t = setTimeout(() => h.classList.remove('show'), ms);
+}
+
 
 function updateDpadClass() {
   const d = document.getElementById('dpad');
@@ -335,10 +440,11 @@ const State = {
     textSpeed: 1,
     battleAnim: 2,
     haptics: true,
-    scaleMode: 'integer',
+    scaleMode: 'auto', // auto → fill su mobile
     lcdFilter: 0,
     musicVol: 7,
     sfxVol: 8,
+    ctrlScale: 1,
   },
   debug: false,
   assertions: [],
